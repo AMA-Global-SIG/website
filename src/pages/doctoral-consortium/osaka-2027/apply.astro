@@ -228,6 +228,13 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
           </div>
         </div>
 
+        <p class="mb-4 text-sm text-muted">
+          After you submit, this page shows a reference number starting with <strong>DC27-</strong>. That number
+          confirms we have received your application. If you do not see it, your application has not reached us — please
+          try again, or email your documents to
+          <a href="mailto:amaglobaldc@gmail.com" class="underline underline-offset-2">amaglobaldc@gmail.com</a>.
+        </p>
+
         <p id="dc-apply-progress" class="hidden mb-4 text-sm text-muted" aria-live="polite"></p>
 
         <Button
@@ -250,6 +257,11 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
         <p class="text-muted leading-relaxed">
           Your application has been received. Your reference number is <strong data-ref></strong>. A confirmation email
           is on its way to <strong data-email></strong>.
+        </p>
+        <p class="text-muted leading-relaxed mt-3 text-sm">
+          Please note your reference number: it is your proof of submission. Some university mail systems hold back
+          automated emails, so if the confirmation does not arrive within a few hours, check your spam or quarantine
+          folder. Your application is safely received either way.
         </p>
       </div>
     </div>
@@ -405,11 +417,38 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
       submitBtn.disabled = true;
       progressText.classList.remove('hidden');
 
-      const res = await submitStep1(formData, files, (phase?: string) => {
-        if (phase === 'encoding') progressText.textContent = 'Preparing your files…';
-        else if (phase === 'uploading') progressText.textContent = 'Uploading…';
+      // Warn before the tab is closed mid-upload — a slow upload looks frozen,
+      // and closing it was a likely way applications got lost without a trace.
+      const warnOnLeave = (ev: BeforeUnloadEvent) => {
+        ev.preventDefault();
+        ev.returnValue = '';
+      };
+      window.addEventListener('beforeunload', warnOnLeave);
+
+      // Upload progress can't be measured with this backend (see dcClient.js),
+      // so show elapsed time to make it obvious the page is still working.
+      let phaseText = '';
+      const started = Date.now();
+      const renderProgress = () => {
+        const secs = Math.round((Date.now() - started) / 1000);
+        const clock = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
+        progressText.textContent = `${phaseText} (${clock})`;
+      };
+      const ticker = setInterval(renderProgress, 1000);
+
+      const res = await submitStep1(formData, files, (phase?: string, info?: string) => {
+        if (phase === 'encoding') phaseText = 'Preparing your files…';
+        else if (phase === 'uploading')
+          phaseText = `Uploading your application (${info} MB). On a slow connection this can take several minutes — please keep this page open.`;
+        else if (phase === 'checking')
+          phaseText = 'The connection was interrupted. Checking whether your application arrived…';
+        else if (phase === 'retrying')
+          phaseText = 'The connection was interrupted. Trying again automatically — please keep this page open.';
+        renderProgress();
       });
 
+      clearInterval(ticker);
+      window.removeEventListener('beforeunload', warnOnLeave);
       progressText.classList.add('hidden');
 
       if (res.ok) {
