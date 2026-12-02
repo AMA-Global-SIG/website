@@ -56,8 +56,24 @@ export const ERROR_MESSAGES = {
   invalid_link: 'This link is not valid. Please use the link from your acceptance email, or contact the organizers.',
   invalid_date_of_birth: 'Please enter your date of birth.',
   corrupt_upload: 'That file could not be read. Please try uploading it again.',
-  network: 'We could not reach the server. Please check your connection and try again.',
-  server_error: 'Something went wrong on our side. Please try again in a moment.',
+  network: 'We could not reach the server, so nothing was submitted. Please check your connection and try again.',
+  server_error: 'Something went wrong on our side, so nothing was submitted. Please try again in a moment.',
+
+  // Step 1 only. These say plainly that the application did NOT arrive and give
+  // a fallback, because an applicant who misreads a failure as a success simply
+  // never applies — the problem these messages replace.
+  upload_interrupted:
+    'Your application has NOT been received: the upload was interrupted before it reached us. ' +
+    'Please try again. If it fails a second time, email your manuscript and cover letter to ' +
+    'amaglobaldc@gmail.com and we will register your application by hand.',
+  unreachable:
+    'Your application has NOT been received: our application server could not be reached from your ' +
+    'network. This happens on some university or company networks, with some VPNs, and in some ' +
+    'countries. Please try a different network (for example a mobile hotspot), or email your ' +
+    'manuscript and cover letter to amaglobaldc@gmail.com and we will register your application by hand.',
+  submit_failed:
+    'Your application has NOT been received because something went wrong on our side. Please try ' +
+    'again in a few minutes, or email your manuscript and cover letter to amaglobaldc@gmail.com.',
 };
 
 export const GENERIC_ERROR = ERROR_MESSAGES.server_error;
@@ -95,14 +111,74 @@ async function postJson_(payload) {
   }
 }
 
-async function getJson_(params) {
+async function getJson_(params, timeoutMs = 0) {
+  const ctrl = timeoutMs && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
     const url = ENDPOINT + '?' + new URLSearchParams(params).toString();
-    const res = await fetch(url);
+    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
     if (!res.ok) return { ok: false, error: 'server_error' };
     return await res.json();
   } catch {
     return { ok: false, error: 'network' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// STEP 1 TRANSPORT — timeouts, retry, diagnostics
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Hard ceiling for the big Step 1 upload, upload and processing together.
+ * Generous on purpose: two 10 MB PDFs are ~27 MB once encoded, which takes
+ * minutes on a slow connection, and aborting a healthy upload is worse than
+ * waiting. Without any ceiling a dead connection just hangs forever.
+ *
+ * Upload progress is NOT available here: listening to upload progress (via
+ * XMLHttpRequest.upload) forces the same CORS preflight described above. The
+ * page shows elapsed time instead.
+ */
+const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+const SIGNAL_TIMEOUT_MS = 15 * 1000;
+const RETRY_DELAY_MS = 3000;
+
+function newAttemptId_() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+/** Small diagnostic GET. Resolves true if it made the full round trip. */
+async function signal_(params) {
+  const res = await getJson_({ ...params, ua: navigator.userAgent.slice(0, 200) }, SIGNAL_TIMEOUT_MS);
+  return !!res.ok;
+}
+
+/** The big POST, with a ceiling. Returns the server JSON or { ok:false, error, reason }. */
+async function postStep1_(bodyText) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timedOut = false;
+  const timer = ctrl
+    ? setTimeout(() => {
+        timedOut = true;
+        ctrl.abort();
+      }, UPLOAD_TIMEOUT_MS)
+    : null;
+  try {
+    // Same rule as postJson_: no headers object, no Content-Type.
+    const res = await fetch(ENDPOINT, { method: 'POST', body: bodyText, ...(ctrl ? { signal: ctrl.signal } : {}) });
+    if (!res.ok) return { ok: false, error: 'submit_failed', reason: 'http_' + res.status };
+    try {
+      return await res.json();
+    } catch {
+      // Apps Script answers a crash or timeout with an HTML page, not JSON.
+      return { ok: false, error: 'submit_failed', reason: 'bad_response' };
+    }
+  } catch {
+    return { ok: false, error: 'network', reason: timedOut ? 'timeout' : 'connection_lost' };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -222,14 +298,31 @@ export function validateStep2(form) {
  *   res.ok  → { ok: true, submission_id: 'DC27-0001' }
  *   !res.ok → { ok: false, error: 'file_too_large', fields?: [...] }
  *
- * `onProgress` is called with 'encoding' then 'uploading' so the UI can show
- * what is happening; base64 encoding a 10 MB file is itself perceptible.
+ * `onProgress(phase, info)` is called with 'encoding', 'uploading' (info = size
+ * in MB), 'checking' and 'retrying' so the UI can say what is happening.
+ *
+ * Failure handling, in order:
+ *  1. A tiny 'attempt' signal goes out first. It almost always gets through, so
+ *     the log tab shows attempts even when the upload itself never arrives, and
+ *     it tells us whether Google is reachable from this network at all.
+ *  2. If the upload connection drops, ask the server whether this attempt
+ *     landed anyway (it often has: the script ran, only the reply was lost).
+ *  3. If not, retry once with the same attempt ID. The server returns the
+ *     original reference for a repeated ID, so a retry can never create a
+ *     second row or a second email.
+ *  4. Still failing: report the reason to the log and show an explicit
+ *     "NOT received" message with an email fallback.
  */
 export async function submitStep1(form, files, onProgress = () => {}) {
   const errors = validateStep1(form, files);
   if (Object.keys(errors).length) {
     return { ok: false, error: 'missing_fields', fieldErrors: errors };
   }
+
+  const attemptId = newAttemptId_();
+  const startedAt = Date.now();
+  const rawMb = ((files.manuscript.size + files.cover_letter.size) / (1024 * 1024)).toFixed(1);
+  const reachable = signal_({ action: 'attempt', a: attemptId, mb: rawMb });
 
   onProgress('encoding');
   let manuscript, cover_letter;
@@ -240,9 +333,9 @@ export async function submitStep1(form, files, onProgress = () => {}) {
     return { ok: false, error: 'corrupt_upload' };
   }
 
-  onProgress('uploading');
-  const result = await postJson_({
+  const bodyText = JSON.stringify({
     action: 'step1',
+    attempt_id: attemptId,
     first_name: String(form.first_name).trim(),
     last_name: String(form.last_name).trim(),
     email: String(form.email).trim(),
@@ -254,10 +347,45 @@ export async function submitStep1(form, files, onProgress = () => {}) {
     supervisor: String(form.supervisor).trim(),
     stipend_requested: !!form.stipend_requested,
     stipend_no_uni_funding: !!form.stipend_no_uni_funding,
+    // Anti-bot fields. They must be listed here explicitly: this object is a
+    // whitelist, and anything left out never reaches the server. Dropping them
+    // made every real application arrive flagged "no_timestamp".
+    dc_ref_code: String(form.dc_ref_code || ''),
+    rendered_at: form.rendered_at || '',
     manuscript,
     cover_letter,
     user_agent: navigator.userAgent,
   });
+
+  onProgress('uploading', (bodyText.length / (1024 * 1024)).toFixed(1));
+  let result = await postStep1_(bodyText);
+
+  if (!result.ok && result.error === 'network') {
+    onProgress('checking');
+    const status = await getJson_({ action: 'status', a: attemptId }, SIGNAL_TIMEOUT_MS);
+    if (status.ok && status.found) {
+      result = { ok: true, submission_id: status.submission_id };
+    } else if (result.reason !== 'timeout') {
+      onProgress('retrying');
+      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      result = await postStep1_(bodyText);
+    }
+  }
+
+  if (!result.ok && (result.error === 'network' || result.error === 'submit_failed')) {
+    const wasReachable = await reachable;
+    signal_({
+      action: 'client_error',
+      a: attemptId,
+      mb: rawMb,
+      reason: result.reason || result.error,
+      secs: Math.round((Date.now() - startedAt) / 1000),
+      reach: wasReachable ? 'yes' : 'no',
+    });
+    if (result.error === 'network') {
+      result = { ...result, error: wasReachable ? 'upload_interrupted' : 'unreachable' };
+    }
+  }
 
   onProgress('done');
   return result;
