@@ -61,10 +61,14 @@ const metadata = {
               href="/documents/CFP_2027_AMA_Global_Doctoral_Consortium.pdf"
               target="_blank"
             />
-            <Button variant="primary" text="Apply Now" href="/doctoral-consortium/osaka-2027/apply" class="sm:w-auto" />
-            <!-- disabled
+            <Button
+              variant="primary"
+              type="button"
+              text="Applications Closed"
+              disabled
               aria-disabled="true"
-              class="opacity-60 pointer-events-none"  -->
+              class="sm:w-auto opacity-60 pointer-events-none"
+            />
             <Button variant="tertiary" text="Key Dates ↓" href="#key-dates" class="sm:w-auto" />
           </div>
         </div>
@@ -189,7 +193,7 @@ const metadata = {
       classes={{ container: '!py-0 !max-w-2xl' }}
       items={[
         { title: 'Submission Open', description: 'September 14, 2026', icon: 'lucide:send' },
-        { title: 'Submission Deadline', description: 'December 8, 2026 (extended from December 1)', icon: 'lucide:send' },
+        { title: 'Submission Deadline', description: 'December 8, 2026 (closed)', icon: 'lucide:send' },
         { title: 'Acceptance Notification', description: 'January 31, 2027', icon: 'lucide:mail' },
         { title: 'Registration Open', description: 'January 31, 2027', icon: 'lucide:credit-card' },
         { title: 'Early Bird Deadline', description: 'March 31, 2027', icon: 'lucide:credit-card' },
@@ -215,10 +219,7 @@ const metadata = {
         idea.
       </p>
       <p class="text-lg text-muted leading-relaxed mb-6">
-        Applications are submitted through our <a
-          href="/doctoral-consortium/osaka-2027/apply"
-          class="text-brand-500 dark:text-brand-250 underline underline-offset-2">online application form</a
-        > and must include:
+        Applications were submitted through our online application form and had to include:
       </p>
       <ul class="space-y-4 mb-6">
         <li class="rounded-2xl border border-brand-200 dark:border-brand-500 bg-page p-6">
@@ -238,11 +239,11 @@ const metadata = {
         </li>
       </ul>
       <p class="text-lg text-muted leading-relaxed mb-6">
-        Upload the cover letter and manuscript as two separate files (PDF or Word, max. 10 MB each), and complete your
-        applicant details directly on the form.
+        The cover letter and manuscript were uploaded as two separate files, together with the applicant details entered
+        directly on the form.
       </p>
       <p class="text-lg text-muted leading-relaxed">
-        The submission deadline is strict; <strong>late applications will not be accepted.</strong> Note that submitting to
+        The submission deadline of December 8, 2026 has passed; <strong>late applications cannot be accepted.</strong> Note that submitting to
         the main conference alone does <strong>not</strong> constitute an application to the Doctoral Consortium — students
         wishing to participate in the Consortium must submit a separate application through the process described above.
       </p>
@@ -376,19 +377,19 @@ const metadata = {
   </section>
 
   <CallToAction
-    title="Ready to apply?"
+    title="Applications are closed"
     actions={[
       {
         variant: 'primary',
-        text: 'Apply Now',
-        href: '/doctoral-consortium/osaka-2027/apply',
+        text: 'Osaka 2027 Conference →',
+        href: '/conferences/osaka-2027',
       },
     ]}
   >
     <Fragment slot="subtitle">
       <p class="leading-relaxed">
-        Submit your application by <span class="font-semibold">December 8, 2026</span> and join the global marketing community
-        in Osaka.
+        The application window closed on <span class="font-semibold">December 8, 2026</span>. Applicants will be notified
+        of decisions by <span class="font-semibold">January 31, 2027</span>.
       </p>
     </Fragment>
   </CallToAction>
