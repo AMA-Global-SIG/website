@@ -12,7 +12,11 @@ const metadata = {
   },
 };
 
-const programYears = Array.from({ length: MAX_PROGRAM_YEAR - MIN_PROGRAM_YEAR + 1 }, (_, i) => MIN_PROGRAM_YEAR + i);
+// Applications closed December 8, 2026. Set back to false to reopen the form.
+// The Apps Script backend enforces the deadline independently (CONFIG.DEADLINE).
+const applicationsClosed = true;
+
+const programYears =Array.from({ length: MAX_PROGRAM_YEAR - MIN_PROGRAM_YEAR + 1 }, (_, i) => MIN_PROGRAM_YEAR + i);
 
 const inputClass =
   'py-3 px-4 block w-full text-md rounded-lg border border-brand-100 dark:border-brand-600 bg-white dark:bg-brand-900';
@@ -29,7 +33,7 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
       <h1 class="font-bold font-heading text-heading text-4xl md:text-5xl leading-tighter tracking-tighter mb-6">
         Application Form
       </h1>
-      <p class="text-lg text-muted leading-relaxed mb-10">
+      <p class="text-lg text-muted leading-relaxed mb-10" hidden={applicationsClosed}>
         Use this form to submit your application to the AMA Global Marketing SIG 2027 Doctoral Consortium in Osaka,
         Japan. Read the
         <a
@@ -40,6 +44,28 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
         </a> for eligibility and requirements before applying.
       </p>
 
+      {
+        applicationsClosed && (
+          <div
+            class="mb-10 rounded-lg border border-brand-200 dark:border-brand-500 bg-brand-50 dark:bg-brand-900 px-5 py-4 text-base"
+            role="status"
+          >
+            <p class="font-semibold mb-1">Applications are closed.</p>
+            <p class="text-muted">
+              The submission deadline of December 8, 2026 has passed, and we are no longer accepting applications.
+              Applicants will be notified of decisions by January 31, 2027. See the{' '}
+              <a
+                href="/doctoral-consortium/osaka-2027"
+                class="text-brand-500 dark:text-brand-250 font-medium underline underline-offset-2"
+              >
+                Consortium overview page
+              </a>{' '}
+              for details.
+            </p>
+          </div>
+        )
+      }
+
       <div
         id="dc-apply-alert"
         class="hidden mb-6 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300"
@@ -47,7 +73,7 @@ const errorClass = 'mt-1.5 text-sm text-red-600 hidden';
       >
       </div>
 
-      <form id="dc-apply-form" novalidate>
+      <form id="dc-apply-form" novalidate hidden={applicationsClosed}>
         <div class="mb-6">
           <label for="first_name" class={labelClass}>First name</label>
           <input

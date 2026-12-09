@@ -254,14 +254,12 @@ const areas = [
             />
             <Button
               variant="primary"
-              text="Submit Your Paper"
-              href="https://easychair.org/conferences/?conf=amaglobal2027"
-              class="sm:w-auto"
-            />
-            <!-- disabled
+              type="button"
+              text="Submissions Closed"
+              disabled
               aria-disabled="true"
-              class="opacity-60 pointer-events-none"  
-            -->
+              class="sm:w-auto opacity-60 pointer-events-none"
+            />
             <Button variant="tertiary" text="Key Dates ↓" href="#key-dates" class="sm:w-auto" />
           </div>
         </div>
@@ -381,7 +379,7 @@ const areas = [
   <Features2
     tagline="Doctoral Consortium"
     title="Held the Day Before the Main Conference"
-    subtitle="The Doctoral Consortium offers Ph.D. students focusing on international and cross-cultural marketing the chance to present their work, learn from senior scholars, and build a professional network. Application requirements and deadlines will be announced when the call for papers opens."
+    subtitle="The Doctoral Consortium offers Ph.D. students focusing on international and cross-cultural marketing the chance to present their work, learn from senior scholars, and build a professional network. Applications for the 2027 Consortium closed on December 8, 2026."
     columns={3}
     items={[
       {
@@ -429,14 +427,16 @@ const areas = [
             The conference will also feature a special session connected to the <em
               >Journal of International Marketing</em
             > special issue, “Artificial Intelligence and the Transformation of International Marketing Strategy.” Authors
-            considering submission to the special issue are invited to submit an extended abstract through <a
-              href="https://easychair.org/conferences/?conf=amaglobal2027">EasyChair</a
-            > for feedback from the guest editors.
+            considering submission to the special issue were invited to submit an extended abstract through EasyChair for
+            feedback from the guest editors. The submission window closed on December 8, 2026.
           </p>
           <Button
             variant="primary"
-            text="Submit Your Extended Abstract"
-            href="https://easychair.org/conferences/?conf=amaglobal2027"
+            type="button"
+            text="Submissions Closed"
+            disabled
+            aria-disabled="true"
+            class="opacity-60 pointer-events-none"
           />
         </div>
       </div>
@@ -451,19 +451,20 @@ const areas = [
       </p>
       <h2 class="text-4xl md:text-5xl font-bold tracking-tighter font-heading mb-6">How to Submit</h2>
       <p class="text-lg text-muted leading-relaxed mb-8">
-        Papers and extended abstracts will be submitted electronically through the <strong
-          ><a href="https://easychair.org/conferences/?conf=amaglobal2027">EasyChair</a></strong
-        > conference system, opening on September 14, 2026. Each manuscript may be submitted to <strong
-          >only one track</strong
-        > and is reviewed through <strong>blind peer review</strong> by program committee members; acceptance decisions are
-        communicated several months before the conference. Submissions may take the form of full papers (max. 40 double-spaced
-        pages), extended abstracts for advanced work-in-progress (max. 10 pages), or special-session proposals.
+        Papers and extended abstracts were submitted electronically through the <strong>EasyChair</strong> conference
+        system between September 14 and December 8, 2026. <strong>The submission window is now closed.</strong> Each
+        manuscript was submitted to <strong>only one track</strong> and is reviewed through <strong
+          >blind peer review</strong
+        > by program committee members; acceptance decisions will be communicated by January 31, 2027.
       </p>
       <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
         <Button
           variant="secondary"
-          text="Submit Your paper"
-          href="https://easychair.org/conferences/?conf=amaglobal2027"
+          type="button"
+          text="Submissions Closed"
+          disabled
+          aria-disabled="true"
+          class="opacity-60 pointer-events-none"
         />
         <Button variant="secondary" text="View Submission Guidelines →" href="/conferences/submission-guidelines" />
       </div>
@@ -508,7 +509,7 @@ const areas = [
       classes={{ container: '!py-0 !max-w-2xl' }}
       items={[
         { title: 'Submission Open', description: 'September 14, 2026', icon: 'lucide:send' },
-        { title: 'Submission Deadline', description: 'December 8, 2026 (extended from December 1)', icon: 'lucide:send' },
+        { title: 'Submission Deadline', description: 'December 8, 2026 (closed)', icon: 'lucide:send' },
         { title: 'Acceptance Notification', description: 'January 31, 2027', icon: 'lucide:mail' },
         { title: 'Registration Open', description: 'January 31, 2027', icon: 'lucide:credit-card' },
         { title: 'Early Bird Deadline', description: 'March 31, 2027', icon: 'lucide:credit-card' },
@@ -1067,7 +1068,6 @@ const areas = [
       },
     ]}
   >
-    <!-- Submission Guidelines could be replaced by Submit Your Paper (EasyChair) -->
     <Fragment slot="subtitle">
       <p class="leading-relaxed">
         Mark your calendar for <span class="font-semibold">June 18–21, 2027</span> and join the global marketing community
